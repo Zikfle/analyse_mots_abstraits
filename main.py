@@ -17,13 +17,13 @@ from module.tee_logger import start_capture, get_log, save_string_to_file
 import time
 
 start_capture() # to save console print to log
-
-doc_path = '/Users/zikfle/Documents/Maitrise-analyse'
-parsed_file_name = 'french_corpa_parsed.csv'
-tokenized_file_name = 'french_corpa_token.csv'
-annotated_file_name = 'french_corpa_annotated.csv'
-child_dico_name = 'child_dico.csv'
-over_dico_name = 'over_dico.csv'
+current_dir = os.getcwd()
+doc_path = os.path.dirname(current_dir)
+parsed_file_name = 'french_corpa_parsed_stan.csv'
+tokenized_file_name = 'french_corpa_token_stan.csv'
+annotated_file_name = 'french_corpa_annotated_stan.csv'
+child_dico_name = 'child_dico_stan.csv'
+over_dico_name = 'over_dico_stan.csv'
 
 data_folder_location = os.path.join(doc_path,'data')
 raw_data_folder_location = os.path.join(doc_path,'data/French-Corpa')
@@ -35,7 +35,7 @@ token_path = os.path.join(doc_path,'results',tokenized_file_name)
 parsing = True
 tokenization = True
 annotation = True
-name_of_version = 'version 3'
+name_of_version = 'version 5' # v4 = filter of POS # v5 stanza implementation
 
 start_time = time.perf_counter()
 
@@ -44,7 +44,7 @@ if parsing == True:
     parsed_path = ctm_saver.safe_save(parsed_data,result_folder_location,parsed_file_name, sep = ",",index=True)
 
 if tokenization == True:
-    token_data = tokenizer.parse_token(parsed_path)
+    token_data = tokenizer.get_tokenisation(parsed_path)
     token_path = ctm_saver.safe_save(token_data,result_folder_location,tokenized_file_name,index=True)
 
 if annotation == True:

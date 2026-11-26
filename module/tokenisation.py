@@ -14,6 +14,9 @@ import os
 from tqdm import tqdm
 import pandas as pd
 import regex as re
+import stanza
+from stanza.models.common.doc import Document
+stanza.download('fr')
 
 # ---------------------------------------------------------
 # Fonctions
@@ -64,7 +67,7 @@ def tokenize_chat(morpho):
 
 
 
-def parse_token(data_path: str):
+def get_tokenisation(data_path: str):
     '''
     Take a Dataframe containing .cha transcription line,
     make tree new columns in that Dataframe (lemma, pos, flexion)
@@ -88,13 +91,17 @@ def parse_token(data_path: str):
 
     #all_corpus = ['Champaud' 'Geneva' 'GoadRose' 'Hammelrath' 'Hunkeler' 'Leveille' 'Lyon'
     # 'Palasis' 'Paris' 'StanfordFrench' 'VionColas' 'Yamaguchi' 'York']
+    # copus removed : 'GoadRose' #pas de LAE + QC, 'Hammelrath' #story board, 'StanfordFrench' #pas de transcription, 'VionColas' # story
+    corpus_to_keep = ['Champaud', 'Geneva', 'GoadRose', 'Hammelrath', 'Leveille', 'Lyon',
+                 'Palasis', 'Paris', 'StanfordFrench', 'VionColas', 'Yamaguchi', 'York']
 
+    mask = df['corpus'].isin(corpus_to_keep)
+    df = df[mask]
     #filter 2 corpus out of the data
     df = df.loc[df['corpus'] != ('GoadRose')] #pas de LAE + QC
     df = df.loc[df['corpus'] != ('Hammelrath')] #story board
     df = df.loc[df['corpus'] != ('StanfordFrench')] #pas de transcription
     df = df.loc[df['corpus'] != ('VionColas')] # story
-
 
     #print(df)
 
@@ -102,8 +109,7 @@ def parse_token(data_path: str):
     print('Getting the tokenisation from CLAN mor analysis')
     print('---------------------------------------------------------')
 
-    ids,lemsents,possents,flexions,n_tokens = [],[],[],[],[]
-
+    ids,lemsents,possents,flexions,n_tokens,stan_toks,stan_lems, stan_poss = [],[],[],[],[],[],[],[]
     for index, row in tqdm(df.iloc[:].iterrows(),total=df.shape[0]):
         id = row['id']
         morpho = str(row['mor'])
@@ -115,13 +121,38 @@ def parse_token(data_path: str):
         flexions.append(tokenized[2])
         n_tokens.append(len(tokenized[0])-1)
 
+
+    print('---------------------------------------------------------')
+    print('Getting the tok, lem and pos from Stanza analysis')
+    print('---------------------------------------------------------')
+    
+    stan_toks,stan_lems, stan_poss = [],[],[]
+    nlpstanza = stanza.Pipeline(lang="fr", processors="tokenize,mwt,pos,lemma",tokenize_no_ssplit=True)
+    for index, row in tqdm(df.iloc[:].iterrows(),total=df.shape[0]):
+        uter = str(row['clean_uter'])
+        stan_sents = nlpstanza(uter)
+        stan_tok = [word.text for word in stan_sents.sentences[0].words]
+        stan_lem = [word.lemma for word in stan_sents.sentences[0].words]
+        stan_pos = [word.upos for word in stan_sents.sentences[0].words]
+
+        stan_toks.append(stan_tok)
+        stan_lems.append(stan_lem)
+        stan_poss.append(stan_pos)
+
+
+
     print('---------------------------------------------------------')
     print('Merging result')
     print('---------------------------------------------------------')
 
     # putting the generated list in one dictionnary
+    ''' for CLAN + Stan
     df_final = {'id': ids, 'lemme': lemsents, 
-                'POS': possents, 'flexions' : flexions , 'n_token': n_tokens}
+                'POS': possents, 'flexions' : flexions , 'n_token': n_tokens, 'Stan_tok' : stan_toks , 'Stan_lem' : stan_lems , 'Stan_pos' : stan_poss}
+    '''
+    # for only stan
+    df_final = {'id': ids, 'lemme': stan_lems, 
+                'POS': stan_poss, 'flexions' : flexions , 'n_token': n_tokens, 'Stan_tok' : stan_toks}
     #'syllable': sylsents, 'nb_syllable': n_sylsents,
 
     dataresult = pd.DataFrame(df_final) # putting the dictionnary into a Datafile
@@ -143,14 +174,23 @@ def parse_token(data_path: str):
 
 run_as_test = False
 saving = False
-save_name = 'french_corpa_token1.csv'
+save_name = 'french_corpa_token_test.csv'
 
 # run main function
 if run_as_test == True:
+    current_dir = os.getcwd()
+    doc_path = os.path.dirname(current_dir)
+    parsed_file_name = 'french_corpa_parsed_stan.csv'
+    tokenized_file_name = 'french_corpa_token_stan.csv'
+    annotated_file_name = 'french_corpa_annotated_stan.csv'
+    child_dico_name = 'child_dico_stan.csv'
+    over_dico_name = 'over_dico_stan.csv'
 
-    data_path = 'A://Maitrise-analyse/results/french_corpa_parsed1.csv'
-    result_folder_location = 'A://Maitrise-analyse/results'
-    datafinal = parse_token(data_path)
+    data_folder_location = os.path.join(doc_path,'data')
+    result_folder_location = os.path.join(doc_path,'results')
+
+    parsed_path = os.path.join(doc_path,'results',parsed_file_name)
+    datafinal = get_tokenisation(parsed_path)
 
     if saving == True:
         print('---------------------------------------------------------')

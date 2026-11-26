@@ -9,14 +9,12 @@
 
 ### Importing standard library
 import os #for file management
-#import re
+import re
 #import pickle
 #import json 
 from tqdm import tqdm #for progress bar
 import pandas as pd #for dataframe management
-import math
 import ast #for reading string as list
-import unicodedata #for reading string as unicode
 
 ### Importing nlp library
 import nltk #for using Wordnet
@@ -64,7 +62,7 @@ def get_hyperval(lemma:str):
 
     return meanhyper
 
-def get_sem_val(lemma:str,valence_dic,imagea_dic):
+def get_sem_val(lemma:str,valence_dic:dict,imagea_dic:dict):
     """
     This fonction takes a lemma (str),
     and return a list containing the valence rating and imageability rating
@@ -109,7 +107,7 @@ def lex3_API_converter(lex_phon):
     
     return api_phon
 
-def get_phonetic(token:str,lex3_dic):
+def get_phonetic(token:str,lex3_dic:dict):
     """
     This fonction takes a token grapheme (ex: phonétique)
     return's it's phonetic form (ex: 'fɔnetik')
@@ -138,7 +136,7 @@ def get_phonetic(token:str,lex3_dic):
     return all_phon
 
 
-def get_freq(lemma:str,lex3_dic,dictionary_other):
+def get_freq(lemma:str,lex3_dic:dict,dictionary_other:dict) -> list:
     """
     This fonction takes a token grapheme (ex: maman)
     return's it's lex3 corpus frequency for book and film
@@ -161,7 +159,7 @@ def get_freq(lemma:str,lex3_dic,dictionary_other):
     all_freq = [freq_film,freq_livre,freq_other]
     return all_freq
 
-def hdd(text):
+def hdd(text:str):
 	#requires Counter import
 	def choose(n, k): #calculate binomial
 		"""
@@ -211,8 +209,9 @@ def annotating(data_path,token_path):
 
     #import the main corpus datafile
     df = pd.read_csv(token_path, sep = ',', encoding='utf-8')
-    print(df.columns)
-    print(df)
+    #print(df.columns)
+    #print(df)
+    df = df[:]
     #create a list of all speaker_role
     all_role = df['role'].unique()
     #print(all_role)
@@ -233,7 +232,6 @@ def annotating(data_path,token_path):
     df_other = df[df['role'].isin(other_role)]
 
     #filter the data - keep target child
-    filter = "df = df.loc[df['role'] == ('Target_Child')]"
     df = df.loc[df['role'] == ('Target_Child')]
 
 
@@ -253,7 +251,14 @@ def annotating(data_path,token_path):
     imagea_dic = dict(zip(mot_semqc, mot_imagea))
 
     #import lexicon (lexique382)
-    lex3_df = pd.read_csv(os.path.join(data_path,'data_lexique382.tsv'), sep='\t', header=0)
+    lex3_df_non_filtered = pd.read_csv(os.path.join(data_path,'data_lexique382.tsv'), sep='\t', header=0)
+    def filter_max_freq_POS(df): # keep most frequent POS per lemma
+        max_freq = df.groupby('lemme')['freqlemlivres'].transform('max')
+        return df[df['freqlemlivres'] == max_freq]
+    #lex3_df = filter_max_freq_POS(lex3_df_non_filtered) # for using the filtered lex3
+    lex3_df = lex3_df_non_filtered # for using the non-filtered lex3
+
+    #print(lex3_df.columns)
     lex3_noun_df = lex3_df.loc[lex3_df['cgram'] == ('NOM')] #filter and keep only noun
     mot_grapheme = lex3_noun_df.iloc[:, 0]
     mot_grapheme = [str(x) for x in mot_grapheme]
@@ -261,10 +266,20 @@ def annotating(data_path,token_path):
     mot_phon = lex3_noun_df.iloc[:, 1]
     n_syll = lex3_noun_df.iloc[:, 23]
     patern_phon = lex3_noun_df.iloc[:, 24]
-    freqfilms2 = lex3_noun_df.iloc[:, 6]
-    freqlivres = lex3_noun_df.iloc[:, 7]
-    val_dic = list(map(list, zip(mot_phon, patern_phon, n_syll, freqfilms2, freqlivres)))
+    freqlemfilms2 = lex3_noun_df.iloc[:, 6]
+    freqlemlivres = lex3_noun_df.iloc[:, 7]
+    val_dic = list(map(list, zip(mot_phon, patern_phon, n_syll, freqlemfilms2, freqlemlivres)))
     lex3_dic =  { k:v for (k,v) in zip(mot_grapheme, val_dic)}
+    
+    """
+    canvas of the lex3_df
+    'ortho', 'phon', 'lemme', 'cgram', 'genre', 'nombre', 'freqlemfilms2',
+       'freqlemlivres', 'freqfilms2', 'freqlivres', 'infover', 'nbhomogr',
+       'nbhomoph', 'islem', 'nblettres', 'nbphons', 'cvcv', 'p_cvcv',
+       'voisorth', 'voisphon', 'puorth', 'puphon', 'syll', 'nbsyll', 'cv-cv',
+       'orthrenv', 'phonrenv', 'orthosyll', 'cgramortho', 'deflem', 'defobs',
+       'old20', 'pld20', 'morphoder', 'nbmorph'],
+      dtype='object' """ 
 
     ''' 
     canvas of the df DataFrame columns :
@@ -292,11 +307,11 @@ def annotating(data_path,token_path):
     # making word frequency list for other overheard speech
 
     print('----------------------------------------------------------')
-    print('Calculating word frequency per million of overheard speech')
+    print('Calculating word frequency per million of child directed speech (CDS)')
     print('----------------------------------------------------------')
 
     n_other_token = 0
-    for index, row in tqdm(df_other.iloc[:].iterrows(),total=df_other.shape[0],desc='Overheard speech'):
+    for index, row in tqdm(df_other.iloc[:].iterrows(),total=df_other.shape[0],desc='Child Directed Speech (CDS)'):
         uter = str(row['utterance'])
         id = str(row['id'])
         lemsents = ast.literal_eval(row['lemme'])
@@ -311,13 +326,13 @@ def annotating(data_path,token_path):
                     #POS = 'UNK'
             '''
             # making a Noun dictionary_other and counting occurrence
-            if POS[0] == 'n': 
+            if POS == 'n' and (lemme in lex3_dic):
                 if lemme not in dictionary_other:
                     dictionary_other[lemme] = 1
                 else:
                     dictionary_other[lemme] += 1
 
-    # calculating per million frequency of the overheard speech
+    # calculating per million frequency of the CDS
     dictionary_other = {word: (nb / n_other_token) * 1000000 for word, nb in dictionary_other.items()}
 
 
@@ -325,10 +340,10 @@ def annotating(data_path,token_path):
     nom_other = sorted_dictionary_other.keys()
     nb_occu_other = sorted_dictionary_other.values()
     dico_other_final = {'Lemme' : nom_other, "Number of occurrence" : nb_occu_other}
-    overheard_dico = pd.DataFrame(dico_other_final)
+    CDS_dico = pd.DataFrame(dico_other_final)
 
     print('---------------------------------------------------------')
-    print('Calculating mlu and VocD per participant')
+    print('Calculating mlu, and VocD per participant')
     print('---------------------------------------------------------')
 
     mlu_dict = df.groupby(['participant_id', 'transcript_id'])['n_token'].mean().to_dict()
@@ -346,7 +361,7 @@ def annotating(data_path,token_path):
             lemma_list = ast.literal_eval(lemma_list)
             pos_list = ast.literal_eval(pos_list)
             for lemma,pos in zip(lemma_list,pos_list):
-                if pos != 'X' and pos != 'cm':
+                if pos != 'X' and pos != 'cm': # don't count punctuation
                     individual_case[key].append(lemma) # collate each lemma in a list for each individual case
 
     for key, value in tqdm(individual_case.items(),desc='Computing hdd for each individual case'):
@@ -381,6 +396,7 @@ def annotating(data_path,token_path):
         for idx, lemme in enumerate(lemsents): #iterate over all word in tokenized sentence
             n_child_token += 1
             lemme = str(lemsents[idx]).lower()
+            graphy = lemme
             POS = str(POSTAG[idx])
             ''' # filtering the stopword (codeword, onomatopoeia and interjection)
             if token in interstopword:
@@ -390,18 +406,30 @@ def annotating(data_path,token_path):
                     #lemme = token
                     #POS = 'UNK'
             '''
-
+            #if bool(re.search(r'[^A-Za-z0-9\sàâéèêôîûùïëç]', lemme)) == True:
+                 #print(lemme)
             # get all the values (with custom function) for each NOUN
-            if POS[0] == 'n' and POS != 'neg' and POS != 'n:prop':
-                hyperscore = get_hyperval(lemme)
-                sem_score = get_sem_val(lemme,valence_dic,imagea_dic)
+            if bool(re.search(r'[^A-Za-z]', graphy)) == True:
+                graphy = re.sub(r'=.*','',graphy) # removing chose=thing
+            if bool(re.search(r'[–_]', graphy)) == True:
+                graphy = re.sub('_','-',graphy) # replace underscore by hyphen
+                graphy = re.sub('–','-',graphy) # replace dash by hyphen
+                '''
+                if graphy not in lex3_dic:
+                    print(f'Mot composé absent : {graphy}')
+                else:
+                     print(f'Mot composé présent : {graphy}')
+                '''
+            if POS == 'NOUN':
+                hyperscore = get_hyperval(graphy)
+                sem_score = get_sem_val(graphy,valence_dic,imagea_dic)
                 valence = sem_score[0]
                 imageabilite = sem_score[1]
-                phone_val = get_phonetic(lemme,lex3_dic)
+                phone_val = get_phonetic(graphy,lex3_dic)
                 phonetic = phone_val[0]
                 phono_pattern = phone_val[1]
                 n_syll = phone_val[2]
-                freq_val = get_freq(lemme,lex3_dic,dictionary_other)
+                freq_val = get_freq(graphy,lex3_dic,dictionary_other)
                 film = freq_val[0]
                 livre = freq_val[1]
                 other = freq_val[2]
@@ -428,7 +456,7 @@ def annotating(data_path,token_path):
                 age.append(child_age)
             #calculate the matching score for Dict
             occ_match['nb_token'] += 1 #count number of token
-            if POS[0] == 'n' and POS != 'neg' and POS != 'n:prop' and  (lemme in lex3_dic):
+            if POS == 'NOUN':
                 occ_match['nb_nom'] += 1
                 if hyperscore != None:
                     occ_match['hyper'] += 1
@@ -436,16 +464,16 @@ def annotating(data_path,token_path):
                     occ_match['valence'] += 1
                 if imageabilite != None:
                     occ_match['imagea'] += 1
-                if lemme in lex3_dic:
+                if graphy in lex3_dic:
                     occ_match['lex3'] += 1
                 else:
                     occ_match['nb_UNK'] += 1
             # making a Noun dictionnary and counting occurrence
-            if POS[0] == 'n' and POS != 'neg' and POS != 'n:prop' and  (lemme in lex3_dic): 
-                if lemme not in dictionary:
-                    dictionary[lemme] = 1
+            if POS == 'NOUN': 
+                if graphy not in dictionary:
+                    dictionary[graphy] = 1
                 else:
-                    dictionary[lemme] += 1
+                    dictionary[graphy] += 1
     # making Noun dict on a frequency over / million word
     dictionary = {lemme: (nb / n_child_token) * 1000000 for lemme, nb in dictionary.items()}
     # making the result into 2 Dict ready to be converted to Dataframe
@@ -454,14 +482,14 @@ def annotating(data_path,token_path):
     nb_occu = sorted_dictionary.values()
     taille_voca = str(len(nom))
 
-    dico_final = {'Lemme' : nom, "Number of occurrence" : nb_occu}
+    dico_final = {'Lemme' : nom, "Freqency per milliom" : nb_occu}
 
     donne_final = {'id': id_list, 'participant_id': participant_ids, 
                    'participant_name': participant_names,
                    'occurrence': sentence, 
                    'lemma': lemm,'POS': POSTAGS,
-                    'score_hyper': hyper, 'score_valance': val, 'score_imagea': imag, 
-                    'phonetic': phon,'pattern': patterns, 'freq_lem_film' : fq_film, 'freq_lem_livre' : fq_livre, 'freq_overheard' : fq_other,'mlu' : mlus,'HDD' : vocds, 'age': age}
+                    'score_hyper': hyper, 'score_valence': val, 'score_imagea': imag, 
+                    'phonetic': phon,'pattern': patterns, 'freq_lem_film' : fq_film, 'freq_lem_livre' : fq_livre, 'freq_CDS' : fq_other,'mlu' : mlus,'HDD' : vocds, 'age': age}
 
 
     #make resulting Dict to DataFrame
@@ -496,23 +524,36 @@ def annotating(data_path,token_path):
     print(nb_type_match)
     print('Taille du vocab : ', taille_voca)
 
-    param = 'Filter : ' + filter +'\n'+'Taille du vocabulaire : '+taille_voca+'\n'+str(occ_match)+'\n'+str(nb_type_match)+'\n'+'corpus : '+str(all_corpus)
+    param = '\n'+'Taille du vocabulaire : '+taille_voca+'\n'+str(occ_match)+'\n'+str(nb_type_match)+'\n'+'corpus : '+ str(all_corpus)
+    print(f"Nombre d'observation : {len(datafinal)}")
 
-    return datafinal, data_dico_final, overheard_dico, param
+    return datafinal, data_dico_final, CDS_dico, param
 
 # ---------------------------------------------------------
 # Param
 # ---------------------------------------------------------
 
-run_as_test = False
+run_as_test = True
 saving = False
-save_name = 'annotated_french_corpa1.csv'
+save_name = 'annotated_french_corpa_test.csv'
 
 if run_as_test == True:
-    token_path = '/Users/zikfle/Documents/Maitrise-analyse/results/french_corpa_token1.csv'
-    result_folder_location = '/Users/zikfle/Documents/Maitrise-analyse/results'
-    data_folder_location = "/Users/zikfle/Documents/Maitrise-analyse/data"
-    datafinal, data_dico_final, overheard_dico, param = annotating(data_folder_location,token_path)
+    current_dir = os.getcwd()
+    doc_path = os.path.dirname(current_dir)
+    parsed_file_name = 'french_corpa_parsed_stan.csv'
+    tokenized_file_name = 'french_corpa_token_stan.csv'
+    annotated_file_name = 'french_corpa_annotated_stan.csv'
+    child_dico_name = 'child_dico_stan.csv'
+    over_dico_name = 'over_dico_stan.csv'
+
+    data_folder_location = os.path.join(doc_path,'data')
+    raw_data_folder_location = os.path.join(doc_path,'data/French-Corpa')
+    result_folder_location = os.path.join(doc_path,'results')
+
+    parsed_path = os.path.join(doc_path,'results',parsed_file_name)
+    token_path = os.path.join(doc_path,'results',tokenized_file_name)
+
+    datafinal, data_dico_final, CDS_dico, param = annotating(data_folder_location,token_path)
 
     if saving == True:
         print('---------------------------------------------------------')
@@ -540,7 +581,7 @@ if run_as_test == True:
             print('---------------------------------------------------------')
         #saving overheard and child_dico
         data_dico_final.to_csv('child_dico1.tsv', sep = '\t', encoding='utf-8')
-        overheard_dico.to_csv('over_dico1.tsv', sep = '\t', encoding='utf-8')
+        CDS_dico.to_csv('CDS_dico1.tsv', sep = '\t', encoding='utf-8')
 
 
         print('---------------------------------------------------------')

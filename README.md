@@ -1,14 +1,21 @@
-# Master Memoir Project – Data Analysis  
-**Child Acquisition of Abstract Nouns**  
+# Master Memoir Project – Data Analysis
 
-> *“Studying how children learn abstract nouns such as *democracy*, *liberty*, *freedom* and other conceptual words.”*
+**Child Acquisition of Abstract Nouns**
 
- This repository contains the data‑analysis portion of the master’s memoir project. It processes the [FrenchCorpa](https://talkbank.org/childes/access/French/) dataset from [CHILDES](https://talkbank.org/childes/) to annotate the instance of noun in child speech where I extract the tokenisation and part‑of‑speech tags form CLAN analysis. I then produce an annotation .csv file that marks all detected nouns with it's associated annotation with various method (lemma, POS, hyperonymy, valance, imageability, phonetic form, phonetic pattern, frequency in adult speech, frequency in overheard speech, age). 
+**Description** : Studying how children learn abstract nouns such as *democracy*, *liberty*, *freedom* and other conceptual words.
+
+> *“For instance, we learn that ‘cat’ means ‘cat’ because this is the word that is uttered most systematically in the presence of cats and the least systematically in their absence. All the learner has to do is match the real-world environment (recurrent cat situations) with the sounds of the words (recurrent phonetic sequences) in the exposure language. \[...\] If there is a cat out there, or whiteness, this may well trigger a “salient” perceptual experience. But what of such words as fair (as in “That’s not fair!”), a notion and vocabulary item that every child with a sibling learns quickly, and in self-defense? Or how about know or probably? How does one “watch” or “observe” instances of probably?” (p.24-35)*  
+>   
+> *“Acquisition of abstract items requires the learner to examine the distribution of these known items against one another as a source (among several) of information about the language specifics of the phrase structure. Once the learner has acquired these syntactic facts, he or she can match interpretations of ongoing events and states of affairs with the semantically relevant structures underlying co-occurring utterances, a powerful structure-to-world matching procedure that is efficient across all word types.” (p.55)*  
+>   
+> Lila R. Gleitman - *Hard Words* (2005)
+
+This repository contains the data‑analysis portion of the master’s memoir project. It processes the [FrenchCorpa](https://talkbank.org/childes/access/French/) dataset from [CHILDES](https://talkbank.org/childes/) to annotate the instance of noun in child speech where it extract the tokenisation and part‑of‑speech tags form CLAN analysis. It then produce an annotation .csv file that marks all detected nouns with it's associated annotation with various method (lemma, POS, hyperonymy, valance, imageability, phonetic form, phonetic pattern, frequency in adult speech, frequency in overheard speech, age).
 
 ## Table of Contents
 
 | Section | Description |
-|---------|-------------|
+| --- | --- |
 | [Project Overview](#project-overview) | What the project is about. |
 | [Data](#data) | Source, format, and privacy notes. |
 | [Repository Structure](#repository-structure) | How the files are organized. |
@@ -24,33 +31,33 @@
 
 The core research question is: **How do children acquire and abstract nouns?**  
 Abstract nouns are concepts that cannot be directly perceived by the senses (e.g., *freedom*, *love*, *justice*).  
-Our dataset contains child‑spoken transcripts annotated by linguistic experts.  
+Our dataset contains child‑spoken transcripts annotated by linguistic experts.
 
 The **data‑analysis** part of the project does three things:
+
 1. **Parse the preprocessed dataset in a large .csv file** – read all the preprocessed .cha file in a folder and save the data into a .csv file where each lines is an utterance with all it's metadata (role, age ...) in a raw fashion.
 2. **Extract Tokenisation & POS‑tagging from CLAN** – read the .csv dataset and parse the %mor information into different column (lemma,POS,flexion).
 3. **Annotate the nouns** – read all the lines and create a new .csv dataset where each line is a flagged noun and associate to that noun (from it's lemma) the relevant variable value (hyperonymy, valance, imageability...)
 
-
 **Table 1 – Overview of the variables studied in the memoir**
 
-| Factor category             | Variable               | Variable type     |
-|-----------------------------|------------------------|-------------------|
-| **Independent factor**      |                        |                   |
-|                             | Age of noun appearance | Continuous numeric|
-| **Lexical‑specific factors**|                        |                   |
-|                             | Word length            | Discrete numeric  |
-|                             | Phonetic pattern       | Nominal           |
-|                             | Valence                | Continuous numeric|
-|                             | Degree of imageability | Continuous numeric|
-|                             | Hypernym score         | Discrete numeric  |
-| **Input‑related factors**   |                        |                   |
-|                             | Global word frequency  | Continuous numeric|
-|                             | Frequency per session  | Continuous numeric|
-|                             | Activity types         | Nominal           |
-| **Developmental factors**   |                        |                   |
-|                             | Lexical diversity      | Continuous numeric|
-|                             | Average sentence length| Continuous numeric|
+| Factor category | Variable | Variable type |
+| --- | --- | --- |
+| **Independent factor** |  |  |
+|  | Age of noun appearance | Continuous numeric |
+| **Lexical‑specific factors** |  |  |
+|  | Word length | Discrete numeric |
+|  | Phonetic pattern | Nominal |
+|  | Valence | Continuous numeric |
+|  | Degree of imageability | Continuous numeric |
+|  | Hypernym score | Discrete numeric |
+| **Input‑related factors** |  |  |
+|  | Global word frequency | Continuous numeric |
+|  | Frequency per session | Continuous numeric |
+|  | Activity types | Nominal |
+| **Developmental factors** |  |  |
+|  | Lexical diversity | Continuous numeric |
+|  | Average sentence length | Continuous numeric |
 
 *The table lists the factor categories, the individual variables measured within each category, and the type of variable (numeric / nominal, continuous / discrete).*
 
@@ -58,23 +65,22 @@ The **data‑analysis** part of the project does three things:
 
 ## Data
 
-
 **Table 2 – Summary of the French‑language corpora used**
 
-| Corpus      | No. of children | Age range | Total # of recorded sessions |
-|-------------|-----------------|-----------|------------------------------|
-| Champaud    | 1               | 1;9‑2;5   | 10                           |
-| Geneva      | 2               | 1;3‑2;6   | 40                           |
-| Hunkeler    | 2               | 1;6‑2;6   | 47                           |
-| Kern‑French | 4               | 1;3‑2;2   | 129                          |
-| Leveillé    | 1               | 2;1‑3;3   | 33                           |
-| French‑Lyon | 5               | 1;0‑3;0   | 393                          |
-| Palasis     | 22              | 0;7‑2;0   | 23                           |
-| Paris       | 7               | 0;7‑6;3   | 230                          |
-| Pauline     | 1               | 1;2‑2;6   | 33                           |
-| Yamaguchi   | 1               | 1;11‑4;3  | 31                           |
-| York        | 3               | 1;9‑4;3   | 107                          |
-| **Total**   | 49              | 0;7‑6;3   | 1,076                        |
+| Corpus | No. of children | Age range | Total # of recorded sessions |
+| --- | --- | --- | --- |
+| Champaud | 1 | 1;9‑2;5 | 10 |
+| Geneva | 2 | 1;3‑2;6 | 40 |
+| Hunkeler | 2 | 1;6‑2;6 | 47 |
+| Kern‑French | 4 | 1;3‑2;2 | 129 |
+| Leveillé | 1 | 2;1‑3;3 | 33 |
+| French‑Lyon | 5 | 1;0‑3;0 | 393 |
+| Palasis | 22 | 0;7‑2;0 | 23 |
+| Paris | 7 | 0;7‑6;3 | 230 |
+| Pauline | 1 | 1;2‑2;6 | 33 |
+| Yamaguchi | 1 | 1;11‑4;3 | 31 |
+| York | 3 | 1;9‑4;3 | 107 |
+| **Total** | 49 | 0;7‑6;3 | 1,076 |
 
 *Columns: Corpus name, number of children recorded, age interval, and total number of sessions recorded for all children combined.*
 
@@ -151,31 +157,32 @@ pip install -r requirements.txt
 
 **Dependencies** (`requirements.txt`)
 
-``` 
+```
 nltk==3.9.1
 numpy==2.3.3
 pandas==2.3.2
 regex==2024.11.6
 tqdm==4.67.1
 ```
+
 **Other optional dependencies (for old_script)**
-``` 
+
+```
 pylangacq==0.19.1
 regex==2024.11.6
 rpy2==3.6.3
 spacy==3.8.2
 torch==2.7.0+cu128
 spacy_syllables==3.0.2
-``` 
-
+```
 
 ## Usage
 
 `main_script.py` is the single entry‑point that runs the three main phases of the project:
 
 | Phase | What it does | Output file(s) |
-|-------|--------------|----------------|
-| **Parsing** | Reads every `.cha` file in *raw_data_folder_location*, converts the raw dialogue into a dataframe.| `french_corpa_parsed1.csv` |
+| --- | --- | --- |
+| **Parsing** | Reads every `.cha` file in *raw_data_folder_location*, converts the raw dialogue into a dataframe. | `french_corpa_parsed1.csv` |
 | **Tokenisation** | From the parsed dataframe, splits each utterance into individual tokens. | `french_corpa_token1.csv` |
 | **Annotation** | Applies the annotator to the tokenized data, producing a fully annotated corpus and two dictionaries. | `french_corpa_annotated1.csv`, `child_dico1.csv`, `over_dico1.csv` |
 
@@ -183,7 +190,7 @@ All results are stored under *result_folder_location*, and a `log.txt` file is a
 
 ---
 
-### 1.  Configure the script
+### 1\. Configure the script
 
 Edit the **configuration section** (top of the file) to point to your directories and to enable/disable steps:
 
@@ -206,7 +213,7 @@ If you only want to run a specific phase, set the other flags to `False`.
 
 ---
 
-### 2.  Run the script
+### 2\. Run the script
 
 From the terminal, navigate to the folder that contains `main.py` and execute:
 
@@ -220,12 +227,12 @@ The script will create (or overwrite) the csv files in the *results* folder. Any
 
 ---
 
-### 3.  Inspect the results
+### 3\. Inspect the results
 
 Open the resulting csv files with a spreadsheet program or a text editor:
 
 | File | What you’ll see |
-|------|-----------------|
+| --- | --- |
 | `french_corpa_parsed1.csv` | Raw dialogue converted to a comma‑separated dataframe format. |
 | `french_corpa_token1.csv` | Same data, but each utterance split into tokens (using the %gra produced by running the CLAN analysis). |
 | `french_corpa_annotated1.csv` | Noun tokens annotated with POS tags, lemmas, etc. |
@@ -235,10 +242,10 @@ Open the resulting csv files with a spreadsheet program or a text editor:
 
 ---
 
-
 ## Output
+
 ```
-            id participant_id participant_name                                       occurrence      lemma  ... freq_lem_livre  freq_overheard       mlu       HDD     age
+            id participant_id participant_name                                       occurrence      lemma  ... freq_lem_livre        freq_CDI.      mlu       HDD     age
 0            2              1     CHI Champaud              la soupe manger veut pas Grégoire .      soupe  ...          38.04      103.048640  2.125000       NaN   645.5
 ...        ...            ...              ...                                              ...        ...  ...            ...             ...       ...       ...     ...
 128563  767546            159         CHI York      ils aiment [/] ils aiment tous les fruits .      fruit  ...          64.05       84.819819  6.161585  0.798731  1572.5
@@ -247,7 +254,6 @@ Open the resulting csv files with a spreadsheet program or a text editor:
 The annotated file (`french_corpa_annotated1.csv`) can be directly imported into statistical software (R, SPSS, Python) for frequency counts, chi‑square tests, or regression modelling.
 
 ---
- 
 
 ## License
 
@@ -258,11 +264,10 @@ This project is licensed under the **MIT License** – see the [LICENSE](LICENSE
 ## Contact
 
 | Name | Email | Role |
-|------|-------|------|
-| Félix Thibaud | thibaud.felix@courrier.uqam.ca | Master Student |
-| Marine Le Mene Guigoures | le_mene_guigoures.marine@uqam.ca | Supervisor |
-| Grégoire Winterstein | winterstein.gregoire@uqam.ca | Supervisor |
-
+| --- | --- | --- |
+| Félix Thibaud | [thibaud.felix@courrier.uqam.ca](mailto:thibaud.felix@courrier.uqam.ca) | Master Student |
+| Marine Le Mene Guigoures | [le_mene_guigoures.marine@uqam.ca](mailto:le_mene_guigoures.marine@uqam.ca) | Supervisor |
+| Grégoire Winterstein | [winterstein.gregoire@uqam.ca](mailto:winterstein.gregoire@uqam.ca) | Supervisor |
 
 Feel free to contact us for questions, suggestions, or collaboration ideas.
 

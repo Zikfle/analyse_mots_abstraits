@@ -12,9 +12,98 @@ from tqdm import tqdm
 import pandas as pd
 import statistics
 
+def preprocess_raw_chat_line(raw_utter):
+    # - <bla> [/] répétition         ok
+    # - bla [/] bla répétition       ok
+    # + “ ” citation                 ok
+    # - mot [?] et [= mot] doute     ok
+    # + (m)ot elision
+    # + blabla .< chevauchement
+    # - <blabla> [=! paraling] ou 0 [=! paraling] ok
+    # - (.) (..) (...) pause
+
+    # - = 0 not pronnonced             ok
+    # - = @c @f @i @q mots spéciaux
+    # - = xxx innitelligible
+    # - = yyy transpho
+    # + = Sam  Caps pour nom propre
+    # - = sy^llabe pause
+    # + = &hésitation
+    # + = mot+composé
+    utter = raw_utter
+    if re.findall(r"\<.*?\>",utter): # if <word> selection
+        split_chevron = re.split(r"(\<.*?\>)",utter)
+        part_to_pop = []
+        for idx,part in enumerate(split_chevron):
+            if re.findall(r"\[\/\]|\[\/\/\]|\[\/\/\/\]",part): # '<word> [///]' => ''
+                split_chevron[idx] = re.sub(r"\[\/\]|\[\/\/\]|\[\/\/\/\]",'',split_chevron[idx],1)
+                part_to_pop.append(idx-1)
+            if re.findall(r"\[\=.*?\]",part): # '<word word> [=! para]' => 'word word'
+                split_chevron[idx] = re.sub(r"\[\=\!.*?\]",'',split_chevron[idx],1)
+                split_chevron[idx-1] = re.sub('<|>','',split_chevron[idx-1])
+        for idx in sorted(part_to_pop, reverse=True):
+            del split_chevron[idx]
+        utter = ''.join([part for part in split_chevron])
+    if re.findall(r"\[\/\]|\[\/\/\]|\[\/\/\/\]",utter): # 'word1 word2 [/] word3' => 'word1 word2'
+        basic_split = re.split(r' ',utter)
+        part_to_pop = []
+        for idx,part in enumerate(basic_split):
+            if re.findall(r"\[\/\]|\[\/\/\]|\[\/\/\/\]",part):
+                part_to_pop.append(idx-1)
+                part_to_pop.append(idx)
+        for idx in sorted(part_to_pop, reverse=True):
+            del basic_split[idx]
+        utter = ' '.join([part for part in basic_split])
+    if re.findall(r"\[\=.*?\!.*?\]",utter): # 'word1 word2 [=! rit]' => 'word1 word2'
+        utter = re.sub(r"\[\=.*?\!.*?\]",'',utter)
+    if re.findall(r"\[\?\]",utter): # 'word1 word2 [?]' => 'word1 word2'
+        utter = re.sub(r"\[\?\]",'',utter)
+    if re.findall(r"\[\*\]",utter): # 'word1 word2 [*]' => 'word1 word2'
+        utter = re.sub(r"\[\*\]",'',utter)
+    if re.findall("0",utter): # '0 word1 word2 0' => 'word1 word2'
+        utter = re.sub("0",'',utter)
+    if re.findall("&",utter): # 'word1 &word2 ' => 'word1 word2'
+        utter = re.sub("&",'',utter)
+    if re.findall(r"\(\.\)|\(\.\.\)|\(\.\.\.\)",utter): # '(.) word (..) word (...)' => 'word word'
+        utter = re.sub(r"\(\.\)|\(\.\.\)|\(\.\.\.\)",'',utter)
+    if re.findall(r"\(|\)",utter): # 'wor(d1) wor(d2) ' => 'word1 word2'
+        parent_pattern = r"\((.*?)\)"
+        utter = re.sub(parent_pattern, r"\1", utter) # for keeping word orthography filling
+        #utter = re.sub(r"\(|\)",'',utter) #for removing
+    if re.findall("www",utter): # 'word1 www ' => 'word1'
+        utter = re.sub("www",'',utter)
+    if re.findall("yyy",utter): # 'word1 yyy ' => 'word1'
+        utter = re.sub("yyy",'',utter)
+    if re.findall("xxx",utter): # 'word1 xxx ' => 'word1'
+        utter = re.sub("xxx",'',utter)
+    if re.search(r'\bmm\b', utter):
+        utter = re.sub(r'\bmm\b', 'hum', utter)
+    if re.findall(r"\^",utter): # 'syll^ble word' => 'syllable word'
+        utter = re.sub(r"\^",'',utter)
+    if re.findall(r"\@.*?\s",utter): # 'word1@i:eng word2 ' => 'word1 word2'
+        utter = re.sub(r"\@.*?\s",' ',utter)
+    if re.findall(r"(\[.*?[\=|\:].*?\])",utter): # 'word1 word2 [= word3]' => 'word1 word3'
+        split_part = re.split(r'(\[.*?[\=|\:].*?\])',utter)
+        #print(split_part)
+        part_to_pop = []
+        for idx,part in enumerate(split_part):
+            if re.findall(r"(\[.*?[\=|\:].*?\])",part):
+                part_to_pop.append(idx)
+                new_part = re.sub(r'\[.*?[\=|\:]','',split_part[idx])[:-1]
+                #print(new_part,'ex')
+                words = split_part[idx-1].strip().split(' ')
+                #print(words)
+                words[-1] = new_part
+                words = ' '.join([word for word in words])
+                split_part[idx-1] = words
+        for idx in sorted(part_to_pop, reverse=True):
+            del split_part[idx]
+        utter = ''.join([part for part in split_part])
+    return utter
+
 def parse_metadata(transcript, filename, transcript_id, participant_ids):
     '''
-    Parsing one metadata from one .cha file
+    Parsing metadata from one .cha file
     into a python dict
     
     Parameters
@@ -87,11 +176,9 @@ def parse_metadata(transcript, filename, transcript_id, participant_ids):
 
     return meta, participant_ids
 
-
-
 def age_to_days(age):
     '''
-    Converting the CHILDES age fromat (like 1;02;10) to days
+    Converting the CHILDES age format (like 1;02;10) to days (Julian calendar average)
     '''
     days = None
     if type(age) is str and age != '':
@@ -111,7 +198,7 @@ def age_to_days(age):
         else: 
             month = 0
             day = 0
-        days = (year * 365) + (month * 30.5) + day
+        days = (year * 365.25) + (month * 30.4375) + day # julian average (4 year cycle)
     #else:
         #print('age : ',age)
     return days
@@ -182,6 +269,7 @@ def parse_lines(transcript, metadata, transcript_name):
     # --- Merge metadata ---
     df = pd.DataFrame(data)
     meta_df = pd.DataFrame(metadata)
+
     ''' # for debugging
     if len(df) == 0:
         print(transcript)
@@ -194,8 +282,8 @@ def parse_lines(transcript, metadata, transcript_name):
     df['target_age'] = target_age
     df['transcript_order'] = range(1, len(df) + 1)
     df['age'] = df['age'].apply(age_to_days)
-    ''' # --- For checking the result ---
 
+    ''' # --- For checking the result ---
     for line in transcript:
         print(line)
     for utter in df['utterance']:
@@ -224,6 +312,7 @@ def parse_chat_folder(data_path):
 
     filelist = os.listdir(data_path)
     filelist.sort()
+    basic_line = ['@Begin\n','@End\n','@UTF8\n']
     print('Nb. of files : ',len(filelist))
     for file in tqdm(filelist[:]):
         if file.endswith(".cha"):
@@ -231,10 +320,13 @@ def parse_chat_folder(data_path):
             transcript_lines = transcript.readlines()
             transcript_as_list = []
             for idx, line in enumerate(transcript_lines):
-                line = line.split('\t')
+                line = line.split('\t') # check if line has a tab separation (content line)
                 if len(line) == 2:
-                    line[1] = re.sub('\x15.*\x15','',line[1])
-                    line[1] = re.sub('\n','',line[1])
+                    line[1] = re.sub('\x15.*\x15','',line[1]) # remove bullet time
+                    line[1] = re.sub('\n','',line[1]) # remove linebreak
+                elif not any(tag in line for tag in basic_line): # check if non tab line is not basic_line
+                    print(f"⚠️ Line with no tab or basic_line in File : {file}")
+                    print(f"Line {idx} : {line}")
                 transcript_as_list.append(line)
             transcript_save[file] = transcript_as_list
 
@@ -262,8 +354,14 @@ def parse_chat_folder(data_path):
     else:
         final_df = pd.DataFrame()
     final_df.index.name = 'id'
+
+    print('---------------------------------------------------------')
+    print('Preprocess lines to get cleaned utterance')
+    print('---------------------------------------------------------')
+
+    final_df['clean_uter'] = final_df['utterance'].apply(preprocess_raw_chat_line)
     print(final_df)
-    
+
     return final_df
 
 # ---------------------------------------------------------
@@ -276,11 +374,15 @@ save_name = 'french_corpa_parsed1.tsv'
 
 # run main function
 if run_as_test == True:
-    data_folder_location = "/Users/zikfle/Documents/Maitrise-analyse/data/French-Corpa"
-    result_folder_location = 'A://Maitrise-analyse/results'
+    current_dir = os.getcwd()
+    doc_path = os.path.dirname(current_dir)
+    data_folder_location = os.path.join(doc_path,'data')
+    raw_data_folder_location = os.path.join(doc_path,'data/French-Corpa')
+    result_folder_location = os.path.join(doc_path,'results')
 
-    final_df = parse_chat_folder(data_folder_location)
-    print(final_df['participant_id'])
+
+    final_df = parse_chat_folder(raw_data_folder_location)
+    print(final_df)
     if saving == True:
         print('---------------------------------------------------------')
         print('Saving the result in a csv file')
