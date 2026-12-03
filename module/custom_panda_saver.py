@@ -1,6 +1,6 @@
 from pathlib import Path
 import sys
-from typing import Any
+from typing import Any, Optional
 from datetime import datetime
 import shutil
 
@@ -21,7 +21,7 @@ def safe_save(
     header: bool = True,
     index: bool = False,
     **kwargs,
-) -> Path | None:
+) ->  Optional[Path]:
     """
     Write dataframe to a CSV file safely with optional backup.
 

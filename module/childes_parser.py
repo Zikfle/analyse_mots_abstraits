@@ -13,23 +13,32 @@ import pandas as pd
 import statistics
 
 def preprocess_raw_chat_line(raw_utter):
-    # - <bla> [/] répétition         ok
+    # - <bla> [/] répétition         ok [//] ou [///] répétion méta (exlure)
     # - bla [/] bla répétition       ok
-    # + “ ” citation                 ok
+    # - “ ” citation                 ok
     # - mot [?] et [= mot] doute     ok
-    # + (m)ot elision
-    # + blabla .< chevauchement
+    # + (m)ot elision                ok
     # - <blabla> [=! paraling] ou 0 [=! paraling] ok
-    # - (.) (..) (...) pause
+    # - (.) (..) (...) pause         ok
 
-    # - = 0 not pronnonced             ok
-    # - = @c @f @i @q mots spéciaux
-    # - = xxx innitelligible
-    # - = yyy transpho
-    # + = Sam  Caps pour nom propre
-    # - = sy^llabe pause
-    # + = &hésitation
-    # + = mot+composé
+    # - 0 ou 0word   not pronnonced  ok ex : 0le [?]
+    # - &=action ex : @=gasps .      ok
+        # - &~ko                     ok
+    # - = @c @f @i @q @o mots spéciaux => (traiter les @ individuellement)
+    # - = xxx innitelligible         ok
+    # - = yyy transpho               ok
+    # + = Sam  Caps pour nom propre  non
+    # - = sy^llabe pause             ok
+    # + = &hésitation                ok
+    # + = mot+composé                non             
+    # interpretation ex : ce serait <pour jouer> [!!]    non
+    # incertitude : <où il est> [?]   non
+    # a:h pour ah! -> filter les :    non
+    # [+ G] à la fin                  non
+    # - double virgule : blabla „ blabla ok
+    # faire des [% sch=les] tresses elle [= another Barbie] non (york corpus)
+    # punctuation finale ex : +... +/= +//. non
+    # + blabla .< chevauchement        non
     utter = raw_utter
     if re.findall(r"\<.*?\>",utter): # if <word> selection
         split_chevron = re.split(r"(\<.*?\>)",utter)
@@ -44,7 +53,7 @@ def preprocess_raw_chat_line(raw_utter):
         for idx in sorted(part_to_pop, reverse=True):
             del split_chevron[idx]
         utter = ''.join([part for part in split_chevron])
-    if re.findall(r"\[\/\]|\[\/\/\]|\[\/\/\/\]",utter): # 'word1 word2 [/] word3' => 'word1 word2'
+    if re.findall(r"\[\/\]|\[\/\/\]|\[\/\/\/\]",utter): # 'word1 word2 [/] word3' => 'word1 word3'
         basic_split = re.split(r' ',utter)
         part_to_pop = []
         for idx,part in enumerate(basic_split):
@@ -54,16 +63,26 @@ def preprocess_raw_chat_line(raw_utter):
         for idx in sorted(part_to_pop, reverse=True):
             del basic_split[idx]
         utter = ' '.join([part for part in basic_split])
+    if re.findall("“|”",utter): # 'word1 xxx ' => 'word1'
+        utter = re.sub("“|”",'',utter)
     if re.findall(r"\[\=.*?\!.*?\]",utter): # 'word1 word2 [=! rit]' => 'word1 word2'
         utter = re.sub(r"\[\=.*?\!.*?\]",'',utter)
     if re.findall(r"\[\?\]",utter): # 'word1 word2 [?]' => 'word1 word2'
         utter = re.sub(r"\[\?\]",'',utter)
     if re.findall(r"\[\*\]",utter): # 'word1 word2 [*]' => 'word1 word2'
         utter = re.sub(r"\[\*\]",'',utter)
+    if re.findall(r"\b0w+\b",utter): # '0word1 word2 0' => ' word2 0'
+        utter = re.sub("0",'',utter)
     if re.findall("0",utter): # '0 word1 word2 0' => 'word1 word2'
         utter = re.sub("0",'',utter)
+    if re.findall(r"\b&=w+\b",utter): # 'word1 &=word2 word3' => 'word1 word2'
+        utter = re.sub("\b&=w+\b",'',utter)
+    if re.findall(r"\b&~w+\b",utter): # 'word1 &~word2 word3' => 'word1 word2'
+        utter = re.sub("\b&=w+\b",'',utter)
     if re.findall("&",utter): # 'word1 &word2 ' => 'word1 word2'
         utter = re.sub("&",'',utter)
+    if re.findall("„",utter): # 'word1 ,, word2 ' => 'word1 , word2'
+        utter = re.sub("„",',',utter)
     if re.findall(r"\(\.\)|\(\.\.\)|\(\.\.\.\)",utter): # '(.) word (..) word (...)' => 'word word'
         utter = re.sub(r"\(\.\)|\(\.\.\)|\(\.\.\.\)",'',utter)
     if re.findall(r"\(|\)",utter): # 'wor(d1) wor(d2) ' => 'word1 word2'
@@ -74,7 +93,7 @@ def preprocess_raw_chat_line(raw_utter):
         utter = re.sub("www",'',utter)
     if re.findall("yyy",utter): # 'word1 yyy ' => 'word1'
         utter = re.sub("yyy",'',utter)
-    if re.findall("xxx",utter): # 'word1 xxx ' => 'word1'
+    if re.findall("",utter): # 'word1 xxx ' => 'word1'
         utter = re.sub("xxx",'',utter)
     if re.search(r'\bmm\b', utter):
         utter = re.sub(r'\bmm\b', 'hum', utter)
@@ -314,7 +333,7 @@ def parse_chat_folder(data_path):
     filelist.sort()
     basic_line = ['@Begin\n','@End\n','@UTF8\n']
     print('Nb. of files : ',len(filelist))
-    for file in tqdm(filelist[:]):
+    for file in tqdm(filelist[:]): # <- change section here to test less files
         if file.endswith(".cha"):
             transcript = open(os.path.join(data_path,file),'r',encoding = 'utf-8')
             transcript_lines = transcript.readlines()
@@ -359,7 +378,10 @@ def parse_chat_folder(data_path):
     print('Preprocess lines to get cleaned utterance')
     print('---------------------------------------------------------')
 
-    final_df['clean_uter'] = final_df['utterance'].apply(preprocess_raw_chat_line)
+    final_df['clean_uter'] = tqdm(
+        (preprocess_raw_chat_line(v) for v in final_df['utterance']),
+        total=len(final_df),
+    )
     print(final_df)
 
     return final_df

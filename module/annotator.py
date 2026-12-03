@@ -285,7 +285,7 @@ def annotating(data_path,token_path):
     canvas of the df DataFrame columns :
     df_structure : {'id','collection_id','transcript_id','corpus_name','utterance_order',
                     'speaker_role','speaker_name','gloss','target_child_age','token',
-                    'lemme', 'POS', 'n_token'}
+                    'lemme', 'POS', 'STAN_ntoken'}
     '''
 
     occ_match = {'nb_token' : 0, 'nb_nom' : 0, 'lex3' : 0, 'nb_UNK' : 0, 'valence' : 0, 'imagea' : 0, 'hyper' : 0}
@@ -294,7 +294,7 @@ def annotating(data_path,token_path):
     dictionary = {}
     dictionary_other = {}
 
-    id_list,participant_ids,participant_names,sentence,tok,lemm,n_tok,POSTAGS,hyper,val,imag,phon,patterns,n_syllable,fq_livre,fq_film,fq_other,mlus,vocds,age = [],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]
+    id_list,participant_ids,participant_names,sentence,clean_sentence,tok,lemm,n_tok,POSTAGS,hyper,val,imag,phon,patterns,n_syllable,fq_livre,fq_film,fq_other,mlus,vocds,age = [],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[],[]
 
     stopword = ['xxx','x', 'xx', 'www' , 'yyy' , 'zzz','-', 'qqq',
                 'a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z','ə','ɛ','ø']
@@ -314,8 +314,8 @@ def annotating(data_path,token_path):
     for index, row in tqdm(df_other.iloc[:].iterrows(),total=df_other.shape[0],desc='Child Directed Speech (CDS)'):
         uter = str(row['utterance'])
         id = str(row['id'])
-        lemsents = ast.literal_eval(row['lemme'])
-        POSTAG = ast.literal_eval(row['POS'])
+        lemsents = ast.literal_eval(row['STAN_lem'])
+        POSTAG = ast.literal_eval(row['STAN_pos'])
         for idx, token in enumerate(lemsents): #iterate over all word in tokenized sentence
             n_other_token += 1
             lemme = str(lemsents[idx]).lower()
@@ -346,7 +346,7 @@ def annotating(data_path,token_path):
     print('Calculating mlu, and VocD per participant')
     print('---------------------------------------------------------')
 
-    mlu_dict = df.groupby(['participant_id', 'transcript_id'])['n_token'].mean().to_dict()
+    mlu_dict = df.groupby(['participant_id', 'transcript_id'])['STAN_ntoken'].mean().to_dict()
     #print(mlu_dict)
     
     vocd_dict = {}
@@ -354,8 +354,8 @@ def annotating(data_path,token_path):
     individual_case = {}
     for key in tqdm(mlu_dict.keys(),desc='Collating each individual case as bags of words '): # iterrate over individual case
         subset = df[(df['participant_id'] == key[0]) & (df['transcript_id'] == key[1])]
-        transcript_lemma = subset['lemme'].tolist()
-        transcript_pos = subset['POS'].tolist()
+        transcript_lemma = subset['STAN_lem'].tolist()
+        transcript_pos = subset['STAN_pos'].tolist()
         individual_case[key] = []
         for lemma_list, pos_list in zip(transcript_lemma,transcript_pos): # iterrate over each lemmatized individual case
             lemma_list = ast.literal_eval(lemma_list)
@@ -383,13 +383,14 @@ def annotating(data_path,token_path):
 
     for index, row in tqdm(df.iloc[:].iterrows(),total=df.shape[0],desc='Main loop annotating word value'): 
         uter = str(row['utterance'])
+        clean_uter = str(row['clean_uter'])
         id = str(row['id'])
         transcript_id = str(row['transcript_id'])
         participant_id = str(row['participant_id'])
         participant_name = str(row['participant_name'])
-        lemsents = ast.literal_eval(row['lemme'])
-        POSTAG = ast.literal_eval(row['POS'])
-        n_token = int(row['n_token'])
+        lemsents = ast.literal_eval(row['STAN_lem'])
+        POSTAG = ast.literal_eval(row['STAN_pos'])
+        n_token = int(row['STAN_ntoken'])
         child_age = row['age']
         mlu = mlu_dict[(float(participant_id), float(transcript_id))]
         vocd = vocd_dict[(float(participant_id), float(transcript_id))]
@@ -438,6 +439,7 @@ def annotating(data_path,token_path):
                 participant_ids.append(participant_id)
                 participant_names.append(participant_name)
                 sentence.append(uter)
+                clean_sentence.append(clean_uter)
                 tok.append(token)
                 lemm.append(lemme)
                 POSTAGS.append(POS)
@@ -486,7 +488,7 @@ def annotating(data_path,token_path):
 
     donne_final = {'id': id_list, 'participant_id': participant_ids, 
                    'participant_name': participant_names,
-                   'occurrence': sentence, 
+                   'occurrence': sentence,'clean_uter': clean_sentence, 
                    'lemma': lemm,'POS': POSTAGS,
                     'score_hyper': hyper, 'score_valence': val, 'score_imagea': imag, 
                     'phonetic': phon,'pattern': patterns, 'freq_lem_film' : fq_film, 'freq_lem_livre' : fq_livre, 'freq_CDS' : fq_other,'mlu' : mlus,'HDD' : vocds, 'age': age}
@@ -533,7 +535,7 @@ def annotating(data_path,token_path):
 # Param
 # ---------------------------------------------------------
 
-run_as_test = True
+run_as_test = False
 saving = False
 save_name = 'annotated_french_corpa_test.csv'
 

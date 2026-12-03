@@ -9,19 +9,20 @@
 - [ ] Correct and verify spelling
 - [ ] Reverify voc intersection
 - [ ] Filtrer age + transcript trop court
-- [ ] Régression entre HDD et Age (nuage de point)
-- [ ] Modèle mixte
-- [ ] Interaction entre variable
-- [ ] Comparaison de modèle
+- [ ] Regression entre HDD et Age (dot plot)
+- [ ] Mixed models
+- [ ] Variable interaction
+- [ ] Model comparaison
 - [ ] Random-forest
 
 ### In Progress 🔄
 
-- [ ] Stanza + contexte
 - [ ] Annotation golden corpus pour POS des noms
 - [ ] Add the name of file in last dataframe
 
 ### Done ✅
+
+- [x] Stanza + contexte 01/12/2026
 
 - [x] Julian calendar date calculation 26/11/2026
 

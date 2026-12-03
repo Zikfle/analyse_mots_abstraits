@@ -35,7 +35,7 @@ token_path = os.path.join(doc_path,'results',tokenized_file_name)
 parsing = True
 tokenization = True
 annotation = True
-name_of_version = 'version 5' # v4 = filter of POS # v5 stanza implementation
+name_of_version = 'version 6' # v4 = filter of POS # v5 stanza implementation #v6 stanza full context
 
 start_time = time.perf_counter()
 
@@ -44,7 +44,7 @@ if parsing == True:
     parsed_path = ctm_saver.safe_save(parsed_data,result_folder_location,parsed_file_name, sep = ",",index=True)
 
 if tokenization == True:
-    token_data = tokenizer.get_tokenisation(parsed_path)
+    token_data = tokenizer.get_tokenisation(parsed_path,use_spacy=False,use_stanza=True,use_clan=True)
     token_path = ctm_saver.safe_save(token_data,result_folder_location,tokenized_file_name,index=True)
 
 if annotation == True:
