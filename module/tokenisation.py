@@ -373,7 +373,7 @@ def get_tokenisation(data_path: str, use_clan=True, use_stanza=True, use_spacy=T
     print('---------------------------------------------------------')
     
     df = pd.read_csv(data_path, sep=',', encoding='utf-8')
-    df = df[:1000]
+    #df = df[:1000]
     
     corpus_to_keep = ['Champaud', 'Geneva', 'GoadRose', 'Hammelrath', 'Leveille', 'Lyon',
                        'Palasis', 'Paris', 'StanfordFrench', 'VionColas', 'Yamaguchi', 'York']

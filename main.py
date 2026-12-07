@@ -44,7 +44,7 @@ if parsing == True:
     parsed_path = ctm_saver.safe_save(parsed_data,result_folder_location,parsed_file_name, sep = ",",index=True)
 
 if tokenization == True:
-    token_data = tokenizer.get_tokenisation(parsed_path,use_spacy=False,use_stanza=True,use_clan=True)
+    token_data = tokenizer.get_tokenisation(parsed_path,use_spacy=True,use_stanza=True,use_clan=True)
     token_path = ctm_saver.safe_save(token_data,result_folder_location,tokenized_file_name,index=True)
 
 if annotation == True:

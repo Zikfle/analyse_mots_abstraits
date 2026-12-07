@@ -19,8 +19,12 @@
 
 - [ ] Annotation golden corpus pour POS des noms
 - [ ] Add the name of file in last dataframe
+- [ ] Change the save scheme to a folder by date + fix log save
+- [ ] Refactoring of preprocess_raw_chat_line
 
 ### Done ✅
+
+- [x] Treat special marker individually in .cha preprocess 07/12/2026
 
 - [x] Stanza + contexte 01/12/2026
 

@@ -20,17 +20,16 @@ def preprocess_raw_chat_line(raw_utter):
     # + (m)ot elision                ok
     # - <blabla> [=! paraling] ou 0 [=! paraling] ok
     # - (.) (..) (...) pause         ok
-
     # - 0 ou 0word   not pronnonced  ok ex : 0le [?]
     # - &=action ex : @=gasps .      ok
-        # - &~ko                     ok
+    # - &~ko                         ok
     # - = @c @f @i @q @o mots spéciaux => (traiter les @ individuellement)
     # - = xxx innitelligible         ok
     # - = yyy transpho               ok
-    # + = Sam  Caps pour nom propre  non
+    # + = Sam  Caps pour nom propre  ok
     # - = sy^llabe pause             ok
     # + = &hésitation                ok
-    # + = mot+composé                non             
+    # + = mot+composé                ok             
     # interpretation ex : ce serait <pour jouer> [!!]    non
     # incertitude : <où il est> [?]   non
     # a:h pour ah! -> filter les :    non
@@ -39,6 +38,59 @@ def preprocess_raw_chat_line(raw_utter):
     # faire des [% sch=les] tresses elle [= another Barbie] non (york corpus)
     # punctuation finale ex : +... +/= +//. non
     # + blabla .< chevauchement        non
+
+    special_markers: list[str] = [
+    "@b",  # babbling
+    "@c",  # child-invented form
+    "@d",  # dialect form
+    "@f",  # family-specific form
+    "@g",  # general special form
+    "@i",  # interjection or interaction
+    "@k",  # multiple letters (e.g., abcd@k)
+    "@l",  # letter (e.g., b@l)
+    "@ls", # letter plural (e.g., p@ls)
+    "@n",  # neologism (new word)
+    "@o",  # onomatopoeia (e.g., woofwoof@o)
+    "@p",  # phonological consistent form
+    "@q",  # metalinguistic use (often seen as @q-s)
+    "@s:xxx", # second-language form (generalized pattern, e.g., @s:hu)
+    "@si", # singing
+    "@sl", # signed language
+    "@sas",# sign & speech
+    "@t",  # test word
+    "@wp", # word play
+    "@x:xxx", # excluded words (generalized pattern, e.g., @x:stuff)
+    "@z:xxx", # user-defined code (generalized pattern, e.g., @z:rtfd)
+    ]
+    excluded_special_markers: list[str] = [
+    "@b",  # babbling
+    #"@c",  # child-invented form
+    "@d",  # dialect form
+    "@f",  # family-specific form
+    "@g",  # general special form
+    "@i",  # interjection or interaction
+    "@k",  # multiple letters (e.g., abcd@k)
+    "@l",  # letter (e.g., b@l)
+    "@ls", # letter plural (e.g., p@ls)
+    #"@n",  # neologism (new word)
+    "@o",  # onomatopoeia (e.g., woofwoof@o)
+    "@p",  # phonological consistent form
+    "@q",  # metalinguistic use (often seen as @q-s)
+    "@s:xxx", # second-language form (generalized pattern, e.g., @s:hu)
+    "@si", # singing
+    "@sl", # signed language
+    "@sas",# sign & speech
+    "@t",  # test word
+    "@wp", # word play
+    "@x:xxx", # excluded words (generalized pattern, e.g., @x:stuff)
+    "@z:xxx", # user-defined code (generalized pattern, e.g., @z:rtfd)
+    ]
+    excluded_pattern = "|".join(sorted(excluded_special_markers, key=len, reverse=True))
+    excluded_regex = rf"\b\w*(?:{excluded_pattern})\b\s*"
+    strip_markers = [m for m in special_markers if m not in excluded_special_markers]
+    strip_pattern = "|".join(sorted(strip_markers, key=len, reverse=True))
+    strip_regex = rf"(\b\w*)(?:{strip_pattern})\b"
+
     utter = raw_utter
     if re.findall(r"\<.*?\>",utter): # if <word> selection
         split_chevron = re.split(r"(\<.*?\>)",utter)
@@ -71,16 +123,16 @@ def preprocess_raw_chat_line(raw_utter):
         utter = re.sub(r"\[\?\]",'',utter)
     if re.findall(r"\[\*\]",utter): # 'word1 word2 [*]' => 'word1 word2'
         utter = re.sub(r"\[\*\]",'',utter)
-    if re.findall(r"\b0w+\b",utter): # '0word1 word2 0' => ' word2 0'
-        utter = re.sub("0",'',utter)
-    if re.findall("0",utter): # '0 word1 word2 0' => 'word1 word2'
-        utter = re.sub("0",'',utter)
-    if re.findall(r"\b&=w+\b",utter): # 'word1 &=word2 word3' => 'word1 word2'
-        utter = re.sub("\b&=w+\b",'',utter)
-    if re.findall(r"\b&~w+\b",utter): # 'word1 &~word2 word3' => 'word1 word2'
-        utter = re.sub("\b&=w+\b",'',utter)
-    if re.findall("&",utter): # 'word1 &word2 ' => 'word1 word2'
-        utter = re.sub("&",'',utter)
+    if re.findall(r"&=\w+",utter): # '0word1 word2 0' => ' word2 0'
+        utter = re.sub(r"&=\w+",'',utter)
+    if re.findall(r"0",utter): # '0 word1 word2 0' => 'word1 word2'
+        utter = re.sub(r"0",'',utter)
+    if re.findall(r"&=\w+",utter): # 'word1 &=word2 word3' => 'word1 word2'
+        utter = re.sub(r"&=\w+",'',utter)
+    if re.findall(r"&~\w+",utter): # 'word1 &~word2 word3' => 'word1 word2'
+        utter = re.sub(r"&~\w+",'',utter)
+    if re.findall(r"&",utter): # 'word1 &word2 ' => 'word1 word2'
+        utter = re.sub(r"&",'',utter)
     if re.findall("„",utter): # 'word1 ,, word2 ' => 'word1 , word2'
         utter = re.sub("„",',',utter)
     if re.findall(r"\(\.\)|\(\.\.\)|\(\.\.\.\)",utter): # '(.) word (..) word (...)' => 'word word'
@@ -99,8 +151,12 @@ def preprocess_raw_chat_line(raw_utter):
         utter = re.sub(r'\bmm\b', 'hum', utter)
     if re.findall(r"\^",utter): # 'syll^ble word' => 'syllable word'
         utter = re.sub(r"\^",'',utter)
+    utter = re.sub(excluded_regex, "", utter) # exclude word with @ suffix in exclude list
+    utter = re.sub(strip_regex, "", utter) # strip @pattern in word with @
     if re.findall(r"\@.*?\s",utter): # 'word1@i:eng word2 ' => 'word1 word2'
         utter = re.sub(r"\@.*?\s",' ',utter)
+    if re.findall(r"\[%.*]"):
+        utter = re.sub(r"\[%.*]",' ',utter)
     if re.findall(r"(\[.*?[\=|\:].*?\])",utter): # 'word1 word2 [= word3]' => 'word1 word3'
         split_part = re.split(r'(\[.*?[\=|\:].*?\])',utter)
         #print(split_part)
@@ -118,6 +174,7 @@ def preprocess_raw_chat_line(raw_utter):
         for idx in sorted(part_to_pop, reverse=True):
             del split_part[idx]
         utter = ''.join([part for part in split_part])
+    utter = re.sub(r"\s+", " ", utter).strip()
     return utter
 
 def parse_metadata(transcript, filename, transcript_id, participant_ids):
